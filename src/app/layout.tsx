@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "cloud.digitnes.com — Secure digital learning", template: "%s · cloud.digitnes.com" },
+  // Every tab shows just "digitnes" (page-level titles are replaced by the template).
+  title: { default: "digitnes", template: "digitnes" },
   description: "Open your course with a QR code and password, then study directly in your browser.",
   robots: { index: false, follow: false },
 };
