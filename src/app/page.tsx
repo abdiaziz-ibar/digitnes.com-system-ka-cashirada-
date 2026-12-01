@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { QrCode, Lock, BookOpen, ShieldCheck, Smartphone, Eye, Layers, FileCheck2, Clock3 } from "lucide-react";
 import { Logo } from "@/components/ui";
+import ThemeToggle from "@/components/theme-toggle";
 
 const steps = [
   { i: QrCode, t: "Scan your QR code", d: "Your instructor sends you a personal QR code. Scan it with your phone camera." },
@@ -29,6 +30,7 @@ export default function Landing() {
             <a href="#qr" className="hover:text-brand">QR access</a>
           </nav>
           <div className="flex-1" />
+          <ThemeToggle />
           <Link href="/admin" className="btn btn-ghost hidden sm:inline-flex">Admin sign in</Link>
           <Link href="/learn" className="btn btn-primary">Student access</Link>
         </div>

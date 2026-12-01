@@ -47,6 +47,55 @@ body { background: var(--color-canvas); color: var(--color-ink); font-family: va
   .td { @apply border-t border-line px-4 py-3.5 align-middle text-sm; }
 }
 
+/* ---------- Dark theme ---------- */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-ink: #e8eefc;
+  --color-ink-2: #a9b6d4;
+  --color-ink-3: #7b89a9;
+  --color-line: #24335c;
+  --color-canvas: #0a1226;
+  --color-sky-50: #121d3b;
+  --color-sky-100: #192a52;
+  --color-sky-200: #28427f;
+  --color-brand: #4f86f7;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow-pop: 0 20px 60px rgba(0, 0, 0, 0.55);
+  --surface: #111b36;
+}
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .input,
+html[data-theme="dark"] .btn-ghost,
+html[data-theme="dark"] .chip:not(.on) { background-color: var(--surface); }
+html[data-theme="dark"] img.bg-white,
+html[data-theme="dark"] iframe.bg-white,
+html[data-theme="dark"] canvas { background-color: #fff; }
+html[data-theme="dark"] .bg-white\/90,
+html[data-theme="dark"] .bg-white\/85 { background-color: rgba(10, 18, 38, 0.88); }
+html[data-theme="dark"] .text-navy { color: #dbe6ff; }
+html[data-theme="dark"] .bg-\[\#e9eef7\],
+html[data-theme="dark"] .bg-\[\#eef3fb\] { background-color: #0c1630; }
+html[data-theme="dark"] .bg-\[\#cfd8e8\] { background-color: #2a3a63; }
+html[data-theme="dark"] .bg-\[\#fff8e8\] { background-color: #2b2410; }
+html[data-theme="dark"] .border-\[\#f5d5a0\] { border-color: #5a4619; }
+html[data-theme="dark"] .border-\[\#b9cdf2\] { border-color: #2f4a86; }
+html[data-theme="dark"] .bg-\[\#fde8e6\],
+html[data-theme="dark"] .hover\:bg-\[\#fde8e6\]:hover,
+html[data-theme="dark"] .badge-bad { background-color: #3a1a1d; }
+html[data-theme="dark"] .bg-\[\#e4f7ef\],
+html[data-theme="dark"] .badge-ok { background-color: #10301f; }
+html[data-theme="dark"] .bg-\[\#fff4dc\],
+html[data-theme="dark"] .badge-warn { background-color: #33270d; }
+html[data-theme="dark"] .bg-\[\#ece9fe\] { background-color: #231f4a; }
+html[data-theme="dark"] .badge-gray { background-color: #1b2747; }
+html[data-theme="dark"] .badge-warn { color: #f2b94b; }
+html[data-theme="dark"] .btn-ghost:hover { background-color: var(--color-sky-100); }
+html[data-theme="dark"] .btn-soft { color: #9bbcff; }
+html[data-theme="dark"] .badge-blue { color: #9bbcff; }
+html[data-theme="dark"] .btn-navy, html[data-theme="dark"] .chip.on { background-color: #2b4ea3; border-color: #2b4ea3; }
+html[data-theme="dark"] ::selection { background: #28427f; }
+
 .protected, .protected * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .protected img { -webkit-user-drag: none; pointer-events: none; }
 
@@ -61,3 +110,5 @@ body { background: var(--color-canvas); color: var(--color-ink); font-family: va
   body * { display: none !important; }
   body::before { content: "Printing is disabled for protected course content."; display: block; padding: 40px; font-size: 20px; }
 }
+
+html[data-theme="dark"] [class*="radial-gradient(900px_450px"] { background: radial-gradient(900px 450px at 85% -10%, #14285a, transparent 60%), radial-gradient(600px 400px at -10% 20%, #0f2147, transparent 60%); }

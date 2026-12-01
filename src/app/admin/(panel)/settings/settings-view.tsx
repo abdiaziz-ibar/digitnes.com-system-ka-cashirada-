@@ -57,6 +57,16 @@ function Admins({ me, admins }: { me: { id: string; role: string }; admins: Adm[
   const [f, setF] = useState({ name: "", email: "", password: "", role: "EDITOR" });
   const [err, setErr] = useState("");
   const owner = me.role === "OWNER";
+  const [editing, setEditing] = useState<Adm | null>(null);
+  const [ef, setEf] = useState({ name: "", email: "", password: "" });
+  const startEdit = (a: Adm) => { setErr(""); setEf({ name: a.name, email: a.email, password: "" }); setEditing(a); };
+  async function saveEdit(e: React.FormEvent) {
+    e.preventDefault(); setErr("");
+    try {
+      await api("/api/admin/admins", "PATCH", { id: editing!.id, name: ef.name, email: ef.email, ...(ef.password ? { newPassword: ef.password } : {}) });
+      toast("Administrator updated"); setEditing(null); router.refresh();
+    } catch (e) { setErr((e as Error).message); }
+  }
   async function create(e: React.FormEvent) {
     e.preventDefault(); setErr("");
     try { await api("/api/admin/admins", "POST", f); toast("Administrator added"); setAdd(false); setF({ name: "", email: "", password: "", role: "EDITOR" }); router.refresh(); } catch (e) { setErr((e as Error).message); }
@@ -69,6 +79,7 @@ function Admins({ me, admins }: { me: { id: string; role: string }; admins: Adm[
         <div key={a.id} className="flex flex-wrap items-center gap-3.5 border-t border-line py-3.5 first:border-0">
           <span className="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-brand text-sm font-bold text-white">{a.name.slice(0, 2).toUpperCase()}</span>
           <div className="min-w-0 flex-1"><b className="block">{a.name}{a.id === me.id && <span className="ml-2 text-xs font-normal text-ink-3">(you)</span>}</b><span className="text-[13px] text-ink-3">{a.email} · {a.lastLoginAt ? `Last sign-in ${fmtDate(a.lastLoginAt)}` : "Never signed in"}</span></div>
+          {owner && <button className="btn btn-ghost btn-sm" onClick={() => startEdit(a)}>Edit</button>}
           {owner && a.role !== "OWNER" ? (
             <>
               <select className="input h-9 w-auto text-[13px]" value={a.role} onChange={(e) => patch(a.id, { role: e.target.value })} aria-label="Role"><option value="ADMIN">Administrator</option><option value="EDITOR">Content manager</option><option value="VIEWER">Viewer</option></select>
@@ -77,6 +88,17 @@ function Admins({ me, admins }: { me: { id: string; role: string }; admins: Adm[
           ) : <span className="badge badge-blue capitalize">{a.role.toLowerCase()}</span>}
         </div>
       ))}
+      {editing && (
+        <Modal title={`Edit ${editing.name}`} onClose={() => setEditing(null)}>
+          <form onSubmit={saveEdit}>
+            <div className="mb-3"><label className="label">Name</label><input className="input" required value={ef.name} onChange={(e) => setEf({ ...ef, name: e.target.value })} /></div>
+            <div className="mb-3"><label className="label">Email</label><input className="input" type="email" required value={ef.email} onChange={(e) => setEf({ ...ef, email: e.target.value })} /></div>
+            <div className="mb-4"><label className="label">New password <span className="font-normal text-ink-3">(leave blank to keep)</span></label><input className="input" type="text" autoComplete="off" value={ef.password} onChange={(e) => setEf({ ...ef, password: e.target.value })} /><p className="mt-1.5 text-xs text-ink-3">At least 12 characters with upper case, lower case and a number. They will be signed out.</p></div>
+            {err && <p role="alert" className="mb-3 text-[13.5px] font-medium text-[#d9362b]">{err}</p>}
+            <button className="btn btn-primary w-full">Save changes</button>
+          </form>
+        </Modal>
+      )}
       {add && (
         <Modal title="Add administrator" onClose={() => setAdd(false)}>
           <form onSubmit={create}>

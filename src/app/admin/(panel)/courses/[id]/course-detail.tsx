@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Eye, FileArchive, FileText, Image as ImageIcon, Presentation, ScrollText, Trash2 } from "lucide-react";
+import { Eye, FileArchive, FileText, Film, Image as ImageIcon, Music, Presentation, ScrollText, Trash2 } from "lucide-react";
 import { api, fmtBytes, fmtDate, getCsrf, Switch, useToast } from "../../../../../components/ui";
 import { Dropzone, uploadZip, type UploadState } from "../../../../../components/upload-zip";
 import { GrantsTable, type GrantRow } from "../../../../../components/grants";
@@ -10,7 +10,7 @@ import { GrantsTable, type GrantRow } from "../../../../../components/grants";
 type Course = { id: string; title: string; description: string; category: string; subject: string; status: "DRAFT" | "PUBLISHED" };
 type FileRow = { id: string; path: string; kind: string; size: number; hasPreview: boolean };
 type Up = { id: string; name: string; status: string; error: string | null; size: number; files: number; skipped: number; scan: string | null; at: string };
-const ICON: Record<string, typeof FileText> = { PDF: FileText, IMAGE: ImageIcon, TEXT: ScrollText, DOCX: FileText, PPTX: Presentation };
+const ICON: Record<string, typeof FileText> = { PDF: FileText, IMAGE: ImageIcon, TEXT: ScrollText, DOCX: FileText, PPTX: Presentation, AUDIO: Music, VIDEO: Film };
 
 export default function CourseDetail({ course, files, uploads, grants }: { course: Course; files: FileRow[]; uploads: Up[]; grants: GrantRow[] }) {
   const router = useRouter();

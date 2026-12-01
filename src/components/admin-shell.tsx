@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Activity, BookOpen, LayoutDashboard, LogOut, Menu, Settings, Upload, Users } from "lucide-react";
+import ThemeToggle from "./theme-toggle";
 import { Logo, ToastProvider, api, fmtBytes, setCsrf } from "./ui";
 
 const NAV = [
@@ -50,6 +51,7 @@ export default function AdminShell({ admin, csrf, storage, children }: { admin: 
           <div className="mt-2 flex items-center gap-2.5 rounded-xl bg-white/[0.06] p-2.5">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-brand text-[13px] font-bold text-white">{admin.name.slice(0, 2).toUpperCase()}</span>
             <div className="min-w-0 flex-1"><b className="block truncate text-[13.5px] text-white">{admin.name}</b><span className="text-xs capitalize text-[#93a8d6]">{admin.role.toLowerCase()}</span></div>
+            <ThemeToggle className="!h-8 !w-8 !text-[#aebfe3] hover:!bg-white/10 hover:!text-white" />
             <button onClick={logout} aria-label="Sign out" className="grid h-8 w-8 place-items-center rounded-lg text-[#aebfe3] hover:bg-white/10 hover:text-white"><LogOut size={16} /></button>
           </div>
         </aside>
@@ -58,6 +60,7 @@ export default function AdminShell({ admin, csrf, storage, children }: { admin: 
           <div className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-white/90 px-4 backdrop-blur-xl lg:hidden">
             <button onClick={() => setOpen(true)} aria-label="Open menu" className="grid h-10 w-10 place-items-center rounded-lg hover:bg-sky-100"><Menu size={20} /></button>
             <Logo size={28} />
+            <div className="flex-1" /><ThemeToggle />
           </div>
           <main className="mx-auto max-w-[1280px] px-4 pb-16 pt-7 sm:px-7">{children}</main>
         </div>

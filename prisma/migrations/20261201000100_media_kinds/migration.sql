@@ -1,0 +1,3 @@
+-- AlterEnum
+ALTER TYPE "FileKind" ADD VALUE 'AUDIO';
+ALTER TYPE "FileKind" ADD VALUE 'VIDEO';

@@ -77,7 +77,7 @@ export function Dropzone({ file, onFile, state, disabled }: { file: File | null;
         className={`cursor-pointer rounded-2xl border-2 border-dashed px-6 py-10 text-center transition ${over ? "scale-[1.01] border-brand bg-sky-100" : "border-[#b9cdf2] bg-sky-50 hover:border-brand hover:bg-sky-100"}`}>
         <span className="mx-auto mb-3 grid h-16 w-16 place-items-center rounded-2xl bg-white text-brand shadow-card"><UploadCloud size={28} /></span>
         <b className="block text-[17px]">Drag and drop your ZIP here</b>
-        <span className="text-sm text-ink-2">or click to browse · PDF, PPTX, DOCX, images and text files</span>
+        <span className="text-sm text-ink-2">or click to browse · PDF, PPTX, DOCX, images, text, audio (MP3, WAV, M4A…) and video (MP4, WebM)</span>
         <input ref={input} type="file" accept=".zip,application/zip" hidden onChange={(e) => pick(e.target.files?.[0])} />
       </div>
       {err && <p role="alert" className="mt-2 text-[13px] font-medium text-[#d9362b]">{err}</p>}

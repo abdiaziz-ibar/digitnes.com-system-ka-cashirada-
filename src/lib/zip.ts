@@ -27,6 +27,18 @@ const TYPES: Record<string, { kind: FileKind; mime: string }> = {
   doc: { kind: "DOCX", mime: "application/msword" },
   pptx: { kind: "PPTX", mime: "application/vnd.openxmlformats-officedocument.presentationml.presentation" },
   ppt: { kind: "PPTX", mime: "application/vnd.ms-powerpoint" },
+  mp3: { kind: "AUDIO", mime: "audio/mpeg" },
+  wav: { kind: "AUDIO", mime: "audio/wav" },
+  ogg: { kind: "AUDIO", mime: "audio/ogg" },
+  oga: { kind: "AUDIO", mime: "audio/ogg" },
+  opus: { kind: "AUDIO", mime: "audio/ogg" },
+  m4a: { kind: "AUDIO", mime: "audio/mp4" },
+  aac: { kind: "AUDIO", mime: "audio/aac" },
+  flac: { kind: "AUDIO", mime: "audio/flac" },
+  mp4: { kind: "VIDEO", mime: "video/mp4" },
+  m4v: { kind: "VIDEO", mime: "video/mp4" },
+  mov: { kind: "VIDEO", mime: "video/mp4" },
+  webm: { kind: "VIDEO", mime: "video/webm" },
 };
 
 const IGNORED = /(^|\/)(__MACOSX|\.DS_Store|Thumbs\.db|desktop\.ini)(\/|$)/i;
@@ -55,6 +67,13 @@ function magicOk(ext: string, head: Buffer) {
     case "docx": case "pptx": return s([0x50, 0x4b]);
     case "doc": case "ppt": return s([0xd0, 0xcf, 0x11, 0xe0]) || s([0x50, 0x4b]);
     case "txt": case "md": return !head.includes(0);
+    case "mp3": return s([0x49, 0x44, 0x33]) || (head[0] === 0xff && (head[1] & 0xe0) === 0xe0);
+    case "aac": return head[0] === 0xff && (head[1] & 0xf0) === 0xf0 || s([0x49, 0x44, 0x33]);
+    case "wav": return s([0x52, 0x49, 0x46, 0x46]) && s([0x57, 0x41, 0x56, 0x45], 8);
+    case "ogg": case "oga": case "opus": return s([0x4f, 0x67, 0x67, 0x53]);
+    case "flac": return s([0x66, 0x4c, 0x61, 0x43]);
+    case "m4a": case "mp4": case "m4v": case "mov": return s([0x66, 0x74, 0x79, 0x70], 4) || s([0x6d, 0x6f, 0x6f, 0x76], 4) || s([0x66, 0x72, 0x65, 0x65], 4) || s([0x6d, 0x64, 0x61, 0x74], 4) || s([0x77, 0x69, 0x64, 0x65], 4);
+    case "webm": return s([0x1a, 0x45, 0xdf, 0xa3]);
     default: return false;
   }
 }

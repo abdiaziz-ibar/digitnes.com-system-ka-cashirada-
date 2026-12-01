@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { BookOpen, Clock, Lock, QrCode, Search, Play } from "lucide-react";
+import ThemeToggle from "@/components/theme-toggle";
 import { Logo, timeAgo, fmtDate } from "@/components/ui";
 
 type Item = { token: string; title: string; description: string; category: string; instructor: string; total: number; done: number; lastName: string | null; lastAt: string | null; state: string; expiresAt: string | null; hue: number };
@@ -20,6 +21,8 @@ export default function Dashboard({ items, name }: { items: Item[]; name: string
       <header className="sticky top-0 z-30 border-b border-line bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex h-[68px] max-w-6xl items-center gap-4 px-5">
           <Link href="/"><Logo /></Link>
+          <div className="flex-1 sm:hidden" />
+          <ThemeToggle className="sm:order-last" />
           <div className="relative mx-auto hidden max-w-md flex-1 sm:block">
             <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-3" />
             <input className="input pl-10" placeholder="Search your courses" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search courses" />

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import ThemeToggle from "@/components/theme-toggle";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, Check, File as FileIcon, FileText, Folder, FolderOpen, Image as ImageIcon, Maximize2, Minimize2, PanelLeft, Presentation, ShieldCheck, ZoomIn, ZoomOut, Loader2 } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, Check, File as FileIcon, FileText, Folder, FolderOpen, Film, Image as ImageIcon, Music, Maximize2, Minimize2, PanelLeft, Presentation, ShieldCheck, ZoomIn, ZoomOut, Loader2 } from "lucide-react";
 
-type F = { id: string; path: string; name: string; kind: "PDF" | "IMAGE" | "TEXT" | "DOCX" | "PPTX"; size: number; noPreview: boolean };
+type F = { id: string; path: string; name: string; kind: "PDF" | "IMAGE" | "TEXT" | "DOCX" | "PPTX" | "AUDIO" | "VIDEO"; size: number; noPreview: boolean };
 type P = { fileId: string; position: number; page: number; completed: boolean; at: string };
 type Node = { name: string; path: string; file?: F; children: Node[] };
 
@@ -27,8 +28,8 @@ function buildTree(files: F[]): Node[] {
 
 const flatten = (ns: Node[]): F[] => ns.flatMap((n) => (n.file ? [n.file] : flatten(n.children)));
 
-const KIND_ICON = { PDF: FileText, IMAGE: ImageIcon, TEXT: FileIcon, DOCX: FileText, PPTX: Presentation } as const;
-const KIND_COLOR = { PDF: "text-[#e5484d]", IMAGE: "text-[#8b5cf6]", TEXT: "text-[#64748b]", DOCX: "text-[#2563eb]", PPTX: "text-[#f08a24]" } as const;
+const KIND_ICON = { PDF: FileText, IMAGE: ImageIcon, TEXT: FileIcon, DOCX: FileText, PPTX: Presentation, AUDIO: Music, VIDEO: Film } as const;
+const KIND_COLOR = { PDF: "text-[#e5484d]", IMAGE: "text-[#8b5cf6]", TEXT: "text-[#64748b]", DOCX: "text-[#2563eb]", PPTX: "text-[#f08a24]", AUDIO: "text-[#0e9f6e]", VIDEO: "text-[#0ea5e9]" } as const;
 
 export default function Reader(props0: { token: string; courseTitle: string; holder: string; sessionTag: string; settings: { watermark: boolean; blockRightClick: boolean }; files: F[]; progress: P[] }) {
   const tree = useMemo(() => buildTree(props0.files), [props0.files]);
@@ -166,6 +167,7 @@ export default function Reader(props0: { token: string; courseTitle: string; hol
         <button onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.1).toFixed(2)))} aria-label="Zoom out" className="grid h-10 w-10 place-items-center rounded-lg text-ink-2 hover:bg-sky-100"><ZoomOut size={18} /></button>
         <button onClick={() => setZoom(1)} className="hidden w-12 text-center text-[13px] font-semibold text-ink-2 sm:block" aria-label="Reset zoom">{Math.round(zoom * 100)}%</button>
         <button onClick={() => setZoom((z) => Math.min(2.5, +(z + 0.1).toFixed(2)))} aria-label="Zoom in" className="grid h-10 w-10 place-items-center rounded-lg text-ink-2 hover:bg-sky-100"><ZoomIn size={18} /></button>
+        <ThemeToggle />
         <button onClick={toggleFull} aria-label="Full screen" className="grid h-10 w-10 place-items-center rounded-lg text-ink-2 hover:bg-sky-100">{focus ? <Minimize2 size={18} /> : <Maximize2 size={18} />}</button>
       </div>
 
@@ -184,6 +186,8 @@ export default function Reader(props0: { token: string; courseTitle: string; hol
             ) : file.kind === "IMAGE" ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img key={file.id} src={`/api/learn/${token}/file/${file.id}`} alt={file.name} onLoad={restoreScroll} draggable={false} className="max-w-none rounded-md bg-white p-3 shadow-pop" style={{ width: `min(${Math.round(900 * zoom)}px, ${Math.round(100 * zoom)}%)` }} />
+            ) : file.kind === "AUDIO" || file.kind === "VIDEO" ? (
+              <MediaView key={file.id} url={`/api/learn/${token}/file/${file.id}`} video={file.kind === "VIDEO"} name={file.name} start={progMap.current.get(file.id)?.position ?? 0} onProgress={(p) => save(file.id, p, 1)} />
             ) : file.kind === "TEXT" ? (
               <TextView key={file.id} url={`/api/learn/${token}/file/${file.id}`} zoom={zoom} onReady={restoreScroll} />
             ) : file.kind === "DOCX" && !file.noPreview && /\.docx$/i.test(file.name) ? (
@@ -201,6 +205,35 @@ export default function Reader(props0: { token: string; courseTitle: string; hol
       </div>
 
       {!focus && <div className="flex h-8 shrink-0 items-center gap-4 border-t border-line bg-white px-4 text-xs text-ink-2"><span className="flex items-center gap-1.5 text-[#0e9f6e]"><ShieldCheck size={13} /> Protected view</span><span className="hidden sm:inline">Signed in as {props.holder} · Session {props.sessionTag}</span><span className="ml-auto">Your reading position is saved automatically</span></div>}
+    </div>
+  );
+}
+
+/* ---------- Audio / video ---------- */
+function MediaView({ url, video, name, start, onProgress }: { url: string; video: boolean; name: string; start: number; onProgress: (p: number) => void }) {
+  const props = {
+    src: url,
+    controls: true,
+    preload: "metadata" as const,
+    controlsList: "nodownload noplaybackrate" as const,
+    disablePictureInPicture: true,
+    onContextMenu: (e: React.SyntheticEvent) => e.preventDefault(),
+    onLoadedMetadata: (e: React.SyntheticEvent<HTMLMediaElement>) => {
+      const m = e.currentTarget;
+      if (start > 0.01 && start < 0.97 && isFinite(m.duration)) m.currentTime = start * m.duration;
+    },
+    onTimeUpdate: (e: React.SyntheticEvent<HTMLMediaElement>) => {
+      const m = e.currentTarget;
+      if (m.duration > 0 && isFinite(m.duration)) onProgress(Math.min(1, m.currentTime / m.duration));
+    },
+    onEnded: () => onProgress(1),
+  };
+  if (video) return <video {...props} playsInline className="w-full max-w-[960px] rounded-md bg-black shadow-pop" />;
+  return (
+    <div className="card w-full max-w-[640px] p-8 text-center">
+      <span className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-brand to-sky-400 text-white"><Music size={28} /></span>
+      <b className="mb-4 block break-words">{name}</b>
+      <audio {...props} className="w-full" />
     </div>
   );
 }
