@@ -1,7 +1,7 @@
 import { db } from "./db";
 
 export const DEFAULT_SETTINGS = {
-  watermark: true,
+  watermark: false,
   blockRightClick: true,
   maxAttempts: 5,
   lockMinutes: 15,

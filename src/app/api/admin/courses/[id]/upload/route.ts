@@ -29,7 +29,7 @@ export const POST = route<Ctx>(async (req, { params }) => {
 
   const url = new URL(req.url);
   const name = (url.searchParams.get("name") ?? "upload.zip").replace(/[^\w.\- ()]/g, "_").slice(0, 150);
-  if (!/\.zip$/i.test(name)) throw new HttpError(400, "Only .zip files are accepted");
+  if (!/\.(zip|rar)$/i.test(name)) throw new HttpError(400, "Only .zip and .rar files are accepted");
   const declared = Number(req.headers.get("content-length") ?? 0);
   if (declared > env.maxZipBytes) throw new HttpError(413, `ZIP is larger than the ${Math.round(env.maxZipBytes / 1048576)} MB limit`);
   const replace = url.searchParams.get("replace") === "1";
@@ -61,10 +61,10 @@ export const POST = route<Ctx>(async (req, { params }) => {
   const sig = Buffer.alloc(4);
   fs.readSync(fd, sig, 0, 4, 0);
   fs.closeSync(fd);
-  if (!(sig[0] === 0x50 && sig[1] === 0x4b)) {
+  if (!((sig[0] === 0x50 && sig[1] === 0x4b) || (sig[0] === 0x52 && sig[1] === 0x61 && sig[2] === 0x72 && sig[3] === 0x21))) {
     await removeKey(key);
-    await db.zipUpload.update({ where: { id: upload.id }, data: { status: "FAILED", error: "This file is not a ZIP archive", sizeBytes: BigInt(size) } });
-    throw new HttpError(400, "This file is not a ZIP archive");
+    await db.zipUpload.update({ where: { id: upload.id }, data: { status: "FAILED", error: "This file is not a ZIP or RAR archive", sizeBytes: BigInt(size) } });
+    throw new HttpError(400, "This file is not a ZIP or RAR archive");
   }
   await db.zipUpload.update({ where: { id: upload.id }, data: { status: "UPLOADED", sizeBytes: BigInt(size), sha256: hash.digest("hex") } });
   await logActivity("ZIP_UPLOADED", { req, adminId: a.id, courseId: id, meta: { name, bytes: size } });

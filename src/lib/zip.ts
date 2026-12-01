@@ -110,6 +110,63 @@ async function convertToPdf(key: string, ext: string): Promise<string | null> {
   }
 }
 
+async function sniffRar(file: string) {
+  const fd = await fsp.open(file, "r");
+  try {
+    const b = Buffer.alloc(7);
+    await fd.read(b, 0, 7, 0);
+    return b[0] === 0x52 && b[1] === 0x61 && b[2] === 0x72 && b[3] === 0x21 && b[4] === 0x1a && b[5] === 0x07;
+  } finally { await fd.close(); }
+}
+
+type Out = { path: string; name: string; ext: string; kind: FileKind; mime: string; size: number; key: string; previewKey: string | null }[];
+
+/** Extract a RAR archive (RAR4/RAR5) with the same path/size/type checks as ZIPs. Files are decoded in memory one at a time. */
+async function extractRar(file: string, out: Out, written: string[]) {
+  const { createExtractorFromData } = await import("node-unrar-js");
+  const buf = await fsp.readFile(file);
+  let extractor;
+  try {
+    extractor = await createExtractorFromData({ data: buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer });
+  } catch {
+    throw new ZipRejected("This is not a valid RAR file");
+  }
+  let headers;
+  try { headers = [...extractor.getFileList().fileHeaders]; }
+  catch { throw new ZipRejected("This RAR file is damaged or password-protected"); }
+
+  let skipped = 0, total = 0, entries = 0;
+  for (const h of headers) {
+    if (h.flags.directory) continue;
+    if (++entries > env.maxEntries) throw new ZipRejected(`Archive has more than ${env.maxEntries} entries`);
+    if (h.flags.encrypted) throw new ZipRejected("RAR contains encrypted entries");
+    const clean = sanitizeEntryPath(h.name);
+    if (!clean || IGNORED.test(clean)) { skipped++; continue; }
+    const name = clean.split("/").pop()!;
+    const ext = (name.split(".").pop() ?? "").toLowerCase();
+    const type = TYPES[ext];
+    if (!type || !name.includes(".")) { skipped++; continue; }
+    if (h.unpSize > env.maxFileBytes) throw new ZipRejected(`"${name}" is larger than the per-file limit`);
+    if (h.unpSize > 1_048_576 && h.packSize > 0 && h.unpSize / h.packSize > env.maxRatio) throw new ZipRejected("Archive bomb protection: suspicious compression ratio");
+    total += h.unpSize;
+    if (total > env.maxUncompressedBytes) throw new ZipRejected("Archive is larger than the extraction limit");
+
+    const { files } = extractor.extract({ files: [h.name] });
+    const item = [...files][0];
+    const data = item?.extraction;
+    if (!data) { skipped++; continue; }
+    if (data.length > env.maxFileBytes) throw new ZipRejected(`"${name}" is larger than the per-file limit`);
+    if (!magicOk(ext, Buffer.from(data.subarray(0, 4096)))) { skipped++; continue; }
+
+    const key = newKey("file", ext);
+    await ensureDir(key);
+    written.push(key);
+    await fsp.writeFile(resolveKey(key), data, { mode: 0o600 });
+    out.push({ path: clean, name, ext, kind: type.kind, mime: type.mime, size: data.length, key, previewKey: null });
+  }
+  return { skipped };
+}
+
 const natural = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 const processing = new Set<string>();
 
@@ -130,7 +187,8 @@ export async function processUpload(uploadId: string, opts: { replace: boolean; 
       scan = r.code === 0 ? "clean (clamscan)" : "scan unavailable";
     }
 
-    const zip = await new Promise<yauzl.ZipFile>((res, rej) =>
+    const isRar = await sniffRar(zipPath);
+    const zip = isRar ? null : await new Promise<yauzl.ZipFile>((res, rej) =>
       yauzl.open(zipPath, { lazyEntries: true, validateEntrySizes: true, strictFileNames: false }, (e, z) => (e ? rej(new ZipRejected("This is not a valid ZIP file")) : res(z))),
     );
 
@@ -139,7 +197,12 @@ export async function processUpload(uploadId: string, opts: { replace: boolean; 
     let skipped = 0;
     let entries = 0;
 
-    await new Promise<void>((resolve, reject) => {
+    if (isRar) {
+      const r = await extractRar(zipPath, out, written);
+      skipped += r.skipped;
+    }
+
+    if (zip) await new Promise<void>((resolve, reject) => {
       const fail = (e: unknown) => { zip.close(); reject(e); };
       zip.on("error", fail);
       zip.on("end", () => resolve());

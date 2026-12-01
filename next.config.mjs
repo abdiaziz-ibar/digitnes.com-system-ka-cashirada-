@@ -21,7 +21,7 @@ const nextConfig = {
   poweredByHeader: false,
   devIndicators: false,
   reactStrictMode: true,
-  serverExternalPackages: ["@node-rs/argon2", "maxmind", "yauzl", "mammoth"],
+  serverExternalPackages: ["@node-rs/argon2", "maxmind", "yauzl", "mammoth", "node-unrar-js"],
   async headers() {
     return [
       {
