@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #0b1f4b;
+  --color-navy-2: #14306b;
+  --color-navy-3: #1e3f87;
+  --color-brand: #2563eb;
+  --color-sky-50: #f1f7ff;
+  --color-sky-100: #e0edff;
+  --color-sky-200: #c7dcff;
+  --color-line: #e3e9f3;
+  --color-ink: #0f1b3d;
+  --color-ink-2: #4a5878;
+  --color-ink-3: #8793ad;
+  --color-canvas: #f5f8fd;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --shadow-card: 0 1px 2px rgba(11, 31, 75, 0.05), 0 10px 30px rgba(11, 31, 75, 0.07);
+  --shadow-pop: 0 20px 60px rgba(11, 31, 75, 0.18);
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--color-sky-200); }
+
+@layer components {
+  .btn { @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition disabled:pointer-events-none disabled:opacity-50; }
+  .btn-primary { @apply bg-brand text-white shadow-[0_6px_16px_rgba(37,99,235,.28)] hover:bg-[#1d4fd7]; }
+  .btn-navy { @apply bg-navy text-white hover:bg-navy-2; }
+  .btn-ghost { @apply border border-line bg-white text-ink hover:border-sky-200 hover:bg-sky-50; }
+  .btn-soft { @apply bg-sky-100 text-brand hover:bg-sky-200; }
+  .btn-danger { @apply bg-[#d9362b] text-white hover:brightness-90; }
+  .btn-sm { @apply h-8 rounded-lg px-3 text-[13px]; }
+  .btn-lg { @apply h-12 rounded-2xl px-6 text-base; }
+  .input { @apply h-11 w-full rounded-xl border border-line bg-white px-3.5 text-sm outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/15; }
+  textarea.input { @apply h-24 py-2.5; }
+  .label { @apply mb-1.5 block text-[13px] font-semibold text-ink; }
+  .card { @apply rounded-2xl border border-line bg-white shadow-card; }
+  .badge { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+  .badge-ok { @apply bg-[#e4f7ef] text-[#0e9f6e]; }
+  .badge-warn { @apply bg-[#fff4dc] text-[#b7791f]; }
+  .badge-bad { @apply bg-[#fde8e6] text-[#d9362b]; }
+  .badge-gray { @apply bg-[#eef1f7] text-ink-2; }
+  .badge-blue { @apply bg-sky-100 text-brand; }
+  .chip { @apply whitespace-nowrap rounded-full border border-line bg-white px-3.5 py-1.5 text-[13px] font-semibold text-ink-2 transition hover:border-sky-200 hover:text-brand; }
+  .chip.on { @apply border-navy bg-navy text-white hover:text-white; }
+  .th {@apply px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-ink-3; }
+  .td { @apply border-t border-line px-4 py-3.5 align-middle text-sm; }
+}
+
+.protected, .protected * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.protected img { -webkit-user-drag: none; pointer-events: none; }
+
+@keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.shake { animation: shake 0.45s; }
+@keyframes pop { from { opacity: 0; transform: scale(0.95) translateY(8px); } }
+.pop { animation: pop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.rise { animation: rise 0.4s ease both; }
+
+@media print {
+  body * { display: none !important; }
+  body::before { content: "Printing is disabled for protected course content."; display: block; padding: 40px; font-size: 20px; }
+}

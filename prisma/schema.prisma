@@ -1,0 +1,239 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AdminRole {
+  OWNER
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum UploadStatus {
+  UPLOADING
+  UPLOADED
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum FileKind {
+  PDF
+  IMAGE
+  TEXT
+  DOCX
+  PPTX
+}
+
+enum ActivityType {
+  ADMIN_LOGIN
+  ADMIN_LOGIN_FAILED
+  ADMIN_LOGOUT
+  COURSE_CREATED
+  COURSE_UPDATED
+  COURSE_DELETED
+  ZIP_UPLOADED
+  ZIP_PROCESSED
+  ZIP_REJECTED
+  GRANT_CREATED
+  GRANT_UPDATED
+  GRANT_REVOKED
+  QR_SCANNED
+  UNLOCK_SUCCESS
+  UNLOCK_FAILED
+  UNLOCK_BLOCKED
+  FILE_OPENED
+  SUSPICIOUS
+  SETTINGS_CHANGED
+}
+
+model Admin {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  name         String
+  passwordHash String
+  role         AdminRole      @default(ADMIN)
+  disabled     Boolean        @default(false)
+  createdAt    DateTime       @default(now())
+  lastLoginAt  DateTime?
+  sessions     AdminSession[]
+  logs         ActivityLog[]
+}
+
+model AdminSession {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  adminId    String
+  admin      Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  csrfToken  String
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  expiresAt  DateTime
+
+  @@index([adminId])
+  @@index([expiresAt])
+}
+
+model Course {
+  id          String       @id @default(cuid())
+  title       String
+  description String       @default("")
+  category    String       @default("General")
+  subject     String       @default("")
+  coverKey    String?
+  status      CourseStatus @default(DRAFT)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  uploads     ZipUpload[]
+  files       CourseFile[]
+  grants      AccessGrant[]
+  logs        ActivityLog[]
+
+  @@index([status])
+  @@index([category])
+}
+
+model ZipUpload {
+  id                String       @id @default(cuid())
+  courseId          String
+  course            Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  originalName      String
+  storageKey        String       @unique
+  sizeBytes         BigInt       @default(0)
+  uncompressedBytes BigInt       @default(0)
+  sha256            String?
+  status            UploadStatus @default(UPLOADING)
+  error             String?
+  fileCount         Int          @default(0)
+  skippedCount      Int          @default(0)
+  scanResult        String?
+  createdAt         DateTime     @default(now())
+  processedAt       DateTime?
+  files             CourseFile[]
+
+  @@index([courseId])
+  @@index([status])
+}
+
+model CourseFile {
+  id          String     @id @default(cuid())
+  courseId    String
+  course      Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  uploadId    String
+  upload      ZipUpload  @relation(fields: [uploadId], references: [id], onDelete: Cascade)
+  path        String
+  name        String
+  ext         String
+  kind        FileKind
+  mime        String
+  sizeBytes   BigInt
+  storageKey  String     @unique
+  previewKey  String?
+  sortOrder   Int        @default(0)
+  createdAt   DateTime   @default(now())
+  progress    ReadingProgress[]
+
+  @@unique([courseId, path])
+  @@index([courseId, sortOrder])
+}
+
+model AccessGrant {
+  id           String    @id @default(cuid())
+  token        String    @unique
+  courseId     String
+  course       Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  holderName   String
+  contact      String?
+  passwordHash String
+  enabled      Boolean   @default(true)
+  expiresAt    DateTime?
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  createdById  String?
+  sessions     StudentSession[]
+  progress     ReadingProgress[]
+  logs         ActivityLog[]
+
+  @@index([courseId])
+  @@index([enabled, expiresAt])
+}
+
+model StudentSession {
+  id         String      @id @default(cuid())
+  tokenHash  String      @unique
+  grantId    String
+  grant      AccessGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime    @default(now())
+  lastSeenAt DateTime    @default(now())
+  expiresAt  DateTime
+
+  @@index([grantId])
+  @@index([expiresAt])
+}
+
+model ReadingProgress {
+  id        String      @id @default(cuid())
+  grantId   String
+  grant     AccessGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
+  fileId    String
+  file      CourseFile  @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  position  Float       @default(0)
+  page      Int         @default(1)
+  completed Boolean     @default(false)
+  updatedAt DateTime    @updatedAt
+
+  @@unique([grantId, fileId])
+  @@index([grantId, updatedAt])
+}
+
+model ActivityLog {
+  id        String       @id @default(cuid())
+  type      ActivityType
+  adminId   String?
+  admin     Admin?       @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  grantId   String?
+  grant     AccessGrant? @relation(fields: [grantId], references: [id], onDelete: SetNull)
+  courseId  String?
+  course    Course?      @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  fileId    String?
+  ip        String?
+  country   String?
+  city      String?
+  device    String?
+  userAgent String?
+  meta      Json?
+  createdAt DateTime     @default(now())
+
+  @@index([type, createdAt])
+  @@index([grantId, createdAt])
+  @@index([courseId, createdAt])
+  @@index([createdAt])
+}
+
+model RateLimit {
+  key          String    @id
+  count        Int       @default(0)
+  windowStart  DateTime  @default(now())
+  blockedUntil DateTime?
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}

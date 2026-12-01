@@ -1,0 +1,67 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [internal]
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      STORAGE_DIR: /data/storage
+      TRUST_PROXY: "1"
+    volumes:
+      - storage:/data/storage
+    ports:
+      - "127.0.0.1:3000:3000"   # only Nginx on the host talks to the app
+    networks: [internal]
+    read_only: false
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      KEEP: "14"
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          f=/backups/digitnes-$$(date +%Y%m%d-%H%M%S).dump
+          pg_dump --format=custom --file="$$f" && echo "backup written $$f"
+          ls -1t /backups/*.dump | tail -n +$$((KEEP+1)) | xargs -r rm --
+          sleep 86400
+        done
+    networks: [internal]
+
+volumes:
+  pgdata:
+  storage:
+
+networks:
+  internal:
