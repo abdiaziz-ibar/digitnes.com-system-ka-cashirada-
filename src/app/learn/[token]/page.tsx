@@ -14,10 +14,14 @@ export default async function ReaderPage({ params }: { params: Promise<{ token: 
   if (!s || grantUsable(s.grant) !== "ok") redirect(`/a/${token}`);
 
   const [files, progress, settings] = await Promise.all([
-    db.courseFile.findMany({ where: { courseId: s.grant.courseId }, orderBy: { sortOrder: "asc" }, select: { id: true, path: true, name: true, kind: true, sizeBytes: true, previewKey: true, ext: true } }),
+    db.courseFile.findMany({ where: { courseId: s.grant.courseId }, orderBy: { sortOrder: "asc" }, select: { id: true, uploadId: true, path: true, name: true, kind: true, sizeBytes: true, previewKey: true, ext: true } }),
     db.readingProgress.findMany({ where: { grantId: s.grant.id }, orderBy: { updatedAt: "desc" } }),
     getSettings(),
   ]);
+
+  // When a course has material from several archives, keep each archive in its own top-level folder.
+  const uploadIds = [...new Set(files.map((f) => f.uploadId))];
+  const names = uploadIds.length > 1 ? new Map((await db.zipUpload.findMany({ where: { id: { in: uploadIds } }, select: { id: true, originalName: true } })).map((u) => [u.id, u.originalName.replace(/\.(zip|rar)$/i, "")])) : null;
 
   return (
     <Reader
@@ -26,7 +30,7 @@ export default async function ReaderPage({ params }: { params: Promise<{ token: 
       holder={s.grant.holderName}
       sessionTag={s.id.slice(-6).toUpperCase()}
       settings={{ watermark: settings.watermark, blockRightClick: settings.blockRightClick }}
-      files={files.map((f) => ({ id: f.id, path: f.path, name: f.name, kind: f.kind, size: Number(f.sizeBytes), noPreview: (f.kind === "PPTX" || f.ext === "doc") && !f.previewKey }))}
+      files={files.map((f) => ({ id: f.id, path: names ? `${names.get(f.uploadId) ?? "Other"}/${f.path}` : f.path, name: f.name, kind: f.kind, size: Number(f.sizeBytes), noPreview: (f.kind === "PPTX" || f.ext === "doc") && !f.previewKey }))}
       progress={progress.map((p) => ({ fileId: p.fileId, position: p.position, page: p.page, completed: p.completed, at: p.updatedAt.toISOString() }))}
     />
   );

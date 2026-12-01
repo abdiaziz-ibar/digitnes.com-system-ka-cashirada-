@@ -8,7 +8,7 @@ import { Dropzone, uploadZip, type UploadState } from "../../../../../components
 import { GrantsTable, type GrantRow } from "../../../../../components/grants";
 
 type Course = { id: string; title: string; description: string; category: string; subject: string; status: "DRAFT" | "PUBLISHED" };
-type FileRow = { id: string; path: string; kind: string; size: number; hasPreview: boolean };
+type FileRow = { id: string; uploadId: string; path: string; kind: string; size: number; hasPreview: boolean };
 type Up = { id: string; name: string; status: string; error: string | null; size: number; files: number; skipped: number; scan: string | null; at: string };
 const ICON: Record<string, typeof FileText> = { PDF: FileText, IMAGE: ImageIcon, TEXT: ScrollText, DOCX: FileText, PPTX: Presentation, AUDIO: Music, VIDEO: Film };
 
@@ -39,6 +39,10 @@ export default function CourseDetail({ course, files, uploads, grants }: { cours
     if (!confirm(`Delete “${path}”? This can't be undone.`)) return;
     try { await api(`/api/admin/files/${id}`, "DELETE"); toast("File deleted"); router.refresh(); } catch (e) { toast((e as Error).message); }
   }
+  async function delUpload(u: Up) {
+    if (!confirm(`Remove “${u.name}” and all ${files.filter((x) => x.uploadId === u.id).length} files that came from it? This can't be undone.`)) return;
+    try { await api(`/api/admin/uploads/${u.id}`, "DELETE"); toast("Archive removed"); router.refresh(); } catch (e) { toast((e as Error).message); }
+  }
   async function delCourse() {
     if (!confirm(`Delete “${course.title}”, all its files and every access link? This can't be undone.`)) return;
     try { await api(`/api/admin/courses/${course.id}`, "DELETE"); toast("Course deleted"); router.push("/admin/courses"); router.refresh(); } catch (e) { toast((e as Error).message); }
@@ -68,16 +72,30 @@ export default function CourseDetail({ course, files, uploads, grants }: { cours
       {tab === "files" && (
         <div className="grid items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
           <div className="card overflow-hidden">
-            <div className="border-b border-line px-5 py-4 font-bold">Lesson files</div>
-            <div className="max-h-[560px] overflow-auto">
-              {files.map((x) => { const I = ICON[x.kind] ?? FileText; return (
-                <div key={x.id} className="flex items-center gap-3 border-b border-line px-5 py-2.5 text-sm last:border-0 hover:bg-sky-50/60">
-                  <I size={16} className="shrink-0 text-brand" /><span className="min-w-0 flex-1 truncate" title={x.path}>{x.path}</span><span className="text-xs text-ink-3">{fmtBytes(x.size)}</span>
-                  {x.hasPreview && <a href={`/api/admin/files/${x.id}`} target="_blank" rel="noopener noreferrer" aria-label="Preview" className="grid h-8 w-8 place-items-center rounded-lg text-ink-2 hover:bg-sky-100 hover:text-brand"><Eye size={16} /></a>}
-                  <button aria-label="Delete file" onClick={() => delFile(x.id, x.path)} className="grid h-8 w-8 place-items-center rounded-lg text-ink-2 hover:bg-[#fde8e6] hover:text-[#d9362b]"><Trash2 size={16} /></button>
-                </div>
-              ); })}
-              {!files.length && <p className="py-12 text-center text-ink-3">No files yet. Upload a ZIP.</p>}
+            <div className="border-b border-line px-5 py-4 font-bold">Lesson files <span className="font-normal text-ink-3">· grouped by uploaded archive</span></div>
+            <div className="max-h-[640px] overflow-auto">
+              {uploads.filter((u) => files.some((x) => x.uploadId === u.id)).map((u) => {
+                const group = files.filter((x) => x.uploadId === u.id);
+                return (
+                  <section key={u.id}>
+                    <div className="sticky top-0 z-[1] flex items-center gap-3 border-b border-line bg-sky-50 px-5 py-3">
+                      <FileArchive size={18} className="shrink-0 text-brand" />
+                      <div className="min-w-0 flex-1"><b dir="auto" className="block truncate text-sm" title={u.name}>{u.name}</b><span className="text-xs text-ink-3">{group.length} files · {fmtBytes(group.reduce((a, x) => a + x.size, 0))} · {fmtDate(u.at)}</span></div>
+                      <button onClick={() => delUpload(u)} className="btn btn-ghost btn-sm text-[#d9362b]"><Trash2 size={14} /> Remove</button>
+                    </div>
+                    {group.map((x) => { const I = ICON[x.kind] ?? FileText; const i = x.path.lastIndexOf("/"); const base = x.path.slice(i + 1); const dir = i > 0 ? x.path.slice(0, i) : ""; return (
+                      <div key={x.id} className="flex items-center gap-3 border-b border-line px-5 py-2.5 text-sm hover:bg-sky-50/60">
+                        <I size={16} className="shrink-0 text-brand" />
+                        <span className="min-w-0 flex-1" title={x.path}><span dir="auto" className="block truncate">{base}</span>{dir && <span dir="auto" className="block truncate text-xs text-ink-3">{dir}</span>}</span>
+                        <span className="text-xs text-ink-3">{fmtBytes(x.size)}</span>
+                        {x.hasPreview && <a href={`/api/admin/files/${x.id}`} target="_blank" rel="noopener noreferrer" aria-label="Preview" className="grid h-8 w-8 place-items-center rounded-lg text-ink-2 hover:bg-sky-100 hover:text-brand"><Eye size={16} /></a>}
+                        <button aria-label="Delete file" onClick={() => delFile(x.id, x.path)} className="grid h-8 w-8 place-items-center rounded-lg text-ink-2 hover:bg-[#fde8e6] hover:text-[#d9362b]"><Trash2 size={16} /></button>
+                      </div>
+                    ); })}
+                  </section>
+                );
+              })}
+              {!files.length && <p className="py-12 text-center text-ink-3">No files yet. Upload a ZIP or RAR.</p>}
             </div>
           </div>
           <div className="space-y-5">
@@ -98,6 +116,7 @@ export default function CourseDetail({ course, files, uploads, grants }: { cours
                   <FileArchive size={18} className="mt-0.5 shrink-0 text-ink-3" />
                   <div className="min-w-0 flex-1"><b className="block truncate">{u.name}</b><span className="text-xs text-ink-3">{fmtDate(u.at)} · {fmtBytes(u.size)}{u.status === "READY" ? ` · ${u.files} files${u.skipped ? `, ${u.skipped} skipped` : ""}` : ""}{u.scan ? ` · ${u.scan}` : ""}</span>{u.error && <span className="mt-0.5 block text-xs font-medium text-[#d9362b]">{u.error}</span>}</div>
                   <span className={`badge ${u.status === "READY" ? "badge-ok" : u.status === "FAILED" ? "badge-bad" : "badge-warn"}`}>{u.status.toLowerCase()}</span>
+                  {u.status !== "READY" && u.status !== "PROCESSING" && <button aria-label="Remove" onClick={() => delUpload(u)} className="grid h-7 w-7 place-items-center rounded-lg text-ink-2 hover:bg-[#fde8e6] hover:text-[#d9362b]"><Trash2 size={14} /></button>}
                 </div>
               ))}
               {!uploads.length && <p className="text-sm text-ink-3">No uploads yet.</p>}

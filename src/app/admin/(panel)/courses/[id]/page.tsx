@@ -34,7 +34,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
       <PageHead title={c.title} sub={`${c.category}${c.subject ? ` · ${c.subject}` : ""}`} />
       <CourseDetail
         course={{ id: c.id, title: c.title, description: c.description, category: c.category, subject: c.subject, status: c.status }}
-        files={c.files.map((f) => ({ id: f.id, path: f.path, kind: f.kind, size: Number(f.sizeBytes), hasPreview: f.kind === "PPTX" || f.ext === "doc" ? !!f.previewKey : true }))}
+        files={c.files.map((f) => ({ id: f.id, uploadId: f.uploadId, path: f.path, kind: f.kind, size: Number(f.sizeBytes), hasPreview: f.kind === "PPTX" || f.ext === "doc" ? !!f.previewKey : true }))}
         uploads={c.uploads.map((u) => ({ id: u.id, name: u.originalName, status: u.status, error: u.error, size: Number(u.sizeBytes), files: u.fileCount, skipped: u.skippedCount, scan: u.scanResult, at: u.createdAt.toISOString() }))}
         grants={grants}
       />
