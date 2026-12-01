@@ -5,6 +5,7 @@ import { logActivity } from "@/lib/activity";
 import { headers } from "next/headers";
 import { Logo } from "@/components/ui";
 import { BookOpen, FileText, Lock, ShieldAlert } from "lucide-react";
+import ThemeToggle from "@/components/theme-toggle";
 import UnlockForm from "./unlock-form";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +29,7 @@ export default async function Gate({ params }: { params: Promise<{ token: string
 
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
+      <div className="fixed end-3 top-3 z-40 flex gap-1"><ThemeToggle className="!bg-white/10 !text-white hover:!bg-white/20 lg:!bg-sky-100 lg:!text-ink-2" /></div>
       <div className="relative flex flex-col overflow-hidden bg-gradient-to-br from-navy to-navy-3 p-8 text-white lg:p-14">
         <div className="pointer-events-none absolute -bottom-44 -right-44 h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(56,189,248,.32),transparent_65%)]" />
         <Logo light />
